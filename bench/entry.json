@@ -1,0 +1,16 @@
+{
+  "name": "bench",
+  "release": 1,
+  "description": "A fixed amount of work with a known answer, for measuring speed",
+  "runtimes": [
+    {"type": "container", "platform": "linux/amd64", "image": "ghcr.io/alanrockefeller/mycohome-bench"}
+  ],
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"rounds": {"type": "integer", "minimum": 1, "maximum": 10000}}
+  },
+  "resources": {"cpus_min": 1, "cpus_max": 1, "memory_mb": 128, "pids": 16, "wall_seconds": 3600, "work_mb": 1},
+  "inputs": [],
+  "outputs": [{"name": "bench.json", "max_bytes": 1000}]
+}

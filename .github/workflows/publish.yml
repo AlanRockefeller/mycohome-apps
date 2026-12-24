@@ -1,0 +1,47 @@
+# Builds one app's image and publishes it once. A published release is never replaced.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Folder name of the app
+        required: true
+      release:
+        description: Release number, as in its entry.json
+        required: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP: ${{ inputs.app }}
+      RELEASE: ${{ inputs.release }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - name: Get this repository
+        run: |
+          git init --quiet .
+          git fetch --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout --quiet FETCH_HEAD
+      - name: Build
+        run: |
+          [[ "$APP" =~ ^[a-z][a-z0-9-]{0,39}$ && "$RELEASE" =~ ^[1-9][0-9]{0,8}$ ]]
+          test "$(jq .release "$APP/entry.json")" = "$RELEASE"
+          image=$(jq -r '.runtimes[0].image' "$APP/entry.json"):$RELEASE
+          echo "IMAGE=$image" >>"$GITHUB_ENV"
+          # One plain image, so that its digest means the same to Podman and to Docker.
+          docker build --provenance=false --sbom=false --file "$APP/Containerfile" --tag "$image" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Publish
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "::error::$IMAGE is already published. Raise the release number."
+            exit 1
+          fi
+          docker push "$IMAGE"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"

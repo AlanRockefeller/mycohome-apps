@@ -10,6 +10,7 @@ volunteer computing project for mycology.
 | `iqtree` | Maximum likelihood trees with [IQ-TREE](https://github.com/AlanRockefeller/iqtree3) 3.1.4-dikarya2 |
 | `raxml` | Maximum likelihood trees with [RAxML-NG](https://github.com/amkozlov/raxml-ng) 2.0.3 and the two patches in that folder |
 | `mrbayes` | Bayesian trees with [MrBayes](https://github.com/AlanRockefeller/MrBayes-Alan) 3.2.9-dikarya2 |
+| `ngspeciesid` | Draft consensus sequences from nanopore reads with [NGSpeciesID](https://github.com/ksahlin/NGSpeciesID) 0.5.0 |
 | `harness` | The small program that starts inside every image. It receives one job, runs it and leaves |
 
 Images are built only by the [publish workflow](.github/workflows/publish.yml) in this repository, so

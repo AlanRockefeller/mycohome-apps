@@ -1,0 +1,90 @@
+{
+  "name": "ngspeciesid",
+  "release": 1,
+  "description": "Draft consensus sequences from nanopore reads of one specimen, with NGSpeciesID 0.5.0",
+  "runtimes": [
+    {
+      "type": "container",
+      "platform": "linux/amd64",
+      "image": "ghcr.io/alanrockefeller/mycohome-ngspeciesid"
+    }
+  ],
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "sample_name": {
+        "type": "string",
+        "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{0,79}",
+        "description": "Put before the name of each consensus sequence"
+      },
+      "min_quality": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "Leave out reads with a lower average quality"
+      },
+      "target_length": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "description": "Expected length of the amplicon; needs length_deviation"
+      },
+      "length_deviation": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000,
+        "description": "Leave out reads that differ more than this from target_length"
+      },
+      "sample_size": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000,
+        "description": "Use only this many reads, chosen at random"
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483646,
+        "description": "For the choice made by sample_size"
+      },
+      "abundance_ratio": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "A consensus needs at least this share of the reads"
+      },
+      "rc_identity_threshold": {"type": "number", "minimum": 0.5, "maximum": 1},
+      "mapped_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+      "aligned_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+      "primer_max_errors": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Differences allowed when finding a primer"
+      },
+      "trim_window": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000,
+        "description": "How far from each end to look for primers"
+      }
+    }
+  },
+  "resources": {
+    "cpus_min": 1,
+    "cpus_max": 1,
+    "memory_mb": 2048,
+    "pids": 64,
+    "wall_seconds": 21600,
+    "work_mb": 2048
+  },
+  "inputs": [
+    {"name": "reads.fastq", "max_bytes": 67108864},
+    {"name": "primers.fasta", "max_bytes": 65536, "required": false}
+  ],
+  "outputs": [
+    {"name": "consensus.fasta", "max_bytes": 16777216},
+    {"name": "clusters.tsv", "max_bytes": 67108864}
+  ]
+}

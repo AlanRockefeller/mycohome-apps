@@ -1,0 +1,19 @@
+# Build from the apps folder:  podman build -f ngspeciesid/Containerfile .
+# NGSpeciesID 0.5.0, the program its authors built: https://github.com/ksahlin/NGSpeciesID
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
+RUN apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates curl
+WORKDIR /src
+RUN curl -fsSL -o program.tar.gz https://github.com/ksahlin/NGSpeciesID/releases/download/v0.5.0/NGSpeciesID-v0.5.0-linux-x86_64.tar.gz \
+  && echo "7c2a0feb2d43a43a128e478dae8de8f13ec6cf3023c3a25e43b00821626b5122  program.tar.gz" | sha256sum --check --quiet \
+  && tar xzf program.tar.gz --strip-components=1 --no-same-owner \
+  && install NGSpeciesID /usr/local/bin/ \
+  && mkdir /licenses && cp LICENSE.txt /licenses/NGSpeciesID
+
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+RUN apt-get update -q && apt-get install -qy --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/* /var/cache/ldconfig/aux-cache /var/log/*
+COPY --from=build /usr/local/bin/NGSpeciesID /usr/local/bin/
+COPY --from=build /licenses /licenses
+COPY harness/harness.py harness/sequences.py ngspeciesid/app.py /app/
+USER 1000:1000
+ENTRYPOINT ["python3", "-u", "/app/harness.py"]

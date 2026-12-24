@@ -1,0 +1,26 @@
+# Build from the apps folder:  podman build -f mrbayes/Containerfile .
+# MrBayes 3.2.9 and BEAGLE 4.0.1 with Dikarya's speedups, from
+# https://github.com/AlanRockefeller/MrBayes-Alan. Its build script also builds the original
+# MrBayes, and stops unless both give the same results.
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
+RUN apt-get update -q && apt-get install -qy --no-install-recommends \
+      ca-certificates cmake g++ gcc git libc6-dev make mawk python3
+WORKDIR /src/mrbayes
+RUN git init -q . \
+  && git fetch -q --depth 1 https://github.com/AlanRockefeller/MrBayes-Alan 8d68f8dbbd0de862e0f140b23e732b8f1d40fc91 \
+  && git checkout -q FETCH_HEAD
+RUN PREFIX=/opt/mrbayes SRC=/src/work bash alan/build-mrbayes-alan.sh \
+  && strip /opt/mrbayes/bin/mb /opt/mrbayes/lib/*.so.*.*
+RUN mkdir /licenses && cp COPYING /licenses/mrbayes && cp /src/work/bg-stock/LICENSE /licenses/beagle \
+  && cp alan/beagle-4.0.1-dikarya2.patch /licenses/
+
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+RUN apt-get update -q && apt-get install -qy --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/* /var/cache/ldconfig/aux-cache /var/log/*
+RUN apt-get update -q && apt-get install -qy --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/*
+COPY --from=build /opt/mrbayes /opt/mrbayes
+COPY --from=build /licenses /licenses
+ENV PATH=/opt/mrbayes/bin:/usr/local/bin:/usr/bin:/bin
+COPY harness/harness.py harness/sequences.py mrbayes/app.py /app/
+USER 1000:1000
+ENTRYPOINT ["python3", "-u", "/app/harness.py"]

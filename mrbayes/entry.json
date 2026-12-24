@@ -1,0 +1,61 @@
+{
+  "name": "mrbayes",
+  "release": 1,
+  "description": "Bayesian tree with MrBayes 3.2.9-dikarya2",
+  "runtimes": [
+    {
+      "type": "container",
+      "platform": "linux/amd64",
+      "image": "ghcr.io/alanrockefeller/mycohome-mrbayes",
+      "cpu_features": ["avx2", "fma"]
+    }
+  ],
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["generations", "seed"],
+    "properties": {
+      "generations": {"type": "integer", "minimum": 1000, "maximum": 1000000000},
+      "substitution_types": {
+        "type": "string",
+        "enum": ["1", "2", "6", "mixed"],
+        "description": "1 is JC or F81, 2 is K80 or HKY, 6 is GTR"
+      },
+      "equal_frequencies": {"type": "boolean"},
+      "rates": {"type": "string", "enum": ["equal", "gamma", "propinv", "invgamma"]},
+      "chains": {"type": "integer", "minimum": 1, "maximum": 16},
+      "runs": {"type": "integer", "minimum": 1, "maximum": 8},
+      "sample_every": {"type": "integer", "minimum": 10, "maximum": 1000000},
+      "burnin_fraction": {"type": "number", "minimum": 0, "maximum": 0.9},
+      "stop_below": {
+        "type": "number",
+        "minimum": 0.0001,
+        "maximum": 0.5,
+        "description": "Stop once the runs agree this well"
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483646,
+        "description": "The same seed gives the same result on every computer"
+      }
+    }
+  },
+  "resources": {
+    "cpus_min": 1,
+    "cpus_max": 1,
+    "memory_mb": 4096,
+    "pids": 64,
+    "wall_seconds": 604800,
+    "work_mb": 8192
+  },
+  "inputs": [{"name": "alignment.fasta", "max_bytes": 33554432}],
+  "outputs": [
+    {"name": "consensus.nexus", "max_bytes": 16777216},
+    {"name": "pstat.txt", "max_bytes": 33554432},
+    {"name": "tstat.txt", "max_bytes": 33554432},
+    {"name": "vstat.txt", "max_bytes": 33554432},
+    {"name": "parts.txt", "max_bytes": 33554432},
+    {"name": "mcmc.txt", "max_bytes": 67108864, "required": false}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "mafft",
+  "release": 1,
+  "description": "Align sequences with MAFFT 7.526-opt10",
+  "runtimes": [
+    {
+      "type": "container",
+      "platform": "linux/amd64",
+      "image": "ghcr.io/alanrockefeller/mycohome-mafft",
+      "cpu_features": ["avx2", "fma"]
+    }
+  ],
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "strategy": {
+        "type": "string",
+        "enum": ["auto", "fft-ns-1", "fft-ns-2", "l-ins-i", "g-ins-i", "e-ins-i"],
+        "description": "auto picks one by the number and length of the sequences"
+      },
+      "iterations": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000,
+        "description": "Rounds of refinement; not with auto"
+      },
+      "direction": {
+        "type": "string",
+        "enum": ["keep", "fast", "accurate"],
+        "description": "Whether to turn reversed sequences around, and how carefully"
+      },
+      "gap_open": {"type": "number", "minimum": 0, "maximum": 20},
+      "gap_extend": {"type": "number", "minimum": 0, "maximum": 20}
+    }
+  },
+  "resources": {
+    "cpus_min": 1,
+    "cpus_max": 1,
+    "memory_mb": 4096,
+    "pids": 64,
+    "wall_seconds": 86400,
+    "work_mb": 2048
+  },
+  "inputs": [{"name": "sequences.fasta", "max_bytes": 33554432}],
+  "outputs": [{"name": "alignment.fasta", "max_bytes": 67108864}]
+}

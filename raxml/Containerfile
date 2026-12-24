@@ -1,0 +1,33 @@
+# Build from the apps folder:  podman build -f raxml/Containerfile .
+# RAxML-NG 2.0.3-dikarya1: the official source with the two patches in this folder. Both it and
+# they are under the GNU Affero General Public License, version 3.
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
+RUN apt-get update -q && apt-get install -qy --no-install-recommends \
+      bison ca-certificates cmake flex g++ gcc git libc6-dev make
+WORKDIR /src
+RUN git init -q . \
+  && git fetch -q --depth 1 https://github.com/amkozlov/raxml-ng 173b012f9989bfdd53970e6917e4037be3d1e38e \
+  && git checkout -q FETCH_HEAD \
+  && git config submodule.libs/coraxlib.url https://github.com/Exelixis-Lab/coraxlib.git \
+  && git submodule --quiet update --init --recursive \
+  && test "$(git -C libs/coraxlib rev-parse HEAD)" = a2c8c6984438ed1e7aadd354f8396a1ddbdc3b69
+COPY raxml/*.patch /patches/
+RUN git config --global user.name build && git config --global user.email build@localhost \
+  && git am --quiet /patches/raxml-ng-2.0.3-dikarya1.patch \
+  && git -C libs/coraxlib am --quiet /patches/coraxlib-2.0.3-dikarya1.patch
+# Portable: otherwise it is built for the very processor that builds it, and could crash on others.
+RUN { cmake -S . -B /build -DCMAKE_BUILD_TYPE=Release -DSTATIC_BUILD=ON -DPORTABLE_BUILD=ON \
+        -DUSE_GMP=OFF -DUSE_TERRAPHAST=OFF -DUSE_VCF=OFF && make -C /build -j"$(nproc)"; } >/tmp/build.log 2>&1 \
+      || { tail -40 /tmp/build.log; exit 1; }; \
+    strip -o /raxml-ng "$(find /src/bin /build/bin -name 'raxml-ng*' -type f | head -1)" \
+  && /raxml-ng --version
+RUN mkdir /licenses && cp LICENSE.txt /licenses/raxml-ng && cp /patches/* /licenses/
+
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+RUN apt-get update -q && apt-get install -qy --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/* /var/cache/ldconfig/aux-cache /var/log/*
+COPY --from=build /raxml-ng /usr/local/bin/
+COPY --from=build /licenses /licenses
+COPY harness/harness.py harness/sequences.py raxml/app.py /app/
+USER 1000:1000
+ENTRYPOINT ["python3", "-u", "/app/harness.py"]

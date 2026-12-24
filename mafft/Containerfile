@@ -1,0 +1,25 @@
+# Build from the apps folder:  podman build -f mafft/Containerfile .
+# MAFFT 7.526-opt10, from https://github.com/AlanRockefeller/mafft
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
+RUN apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates gcc git libc6-dev make
+WORKDIR /src
+RUN git init -q . \
+  && git fetch -q --depth 1 https://github.com/AlanRockefeller/mafft 848b74bbd52ed75ae207e3defbb149b3eed3fde9 \
+  && git checkout -q FETCH_HEAD
+# AVX2, and no fused multiply-add, which would change results from one compiler to the next.
+RUN make -C core -j"$(nproc)" CFLAGS="-O3 -march=x86-64-v3 -ffp-contract=off" >/dev/null \
+  && make -C core install PREFIX=/usr/local >/dev/null
+# MAFFT's own check: these must match the results it ships with.
+RUN cd test && mafft --quiet sample | cmp - sample.fftns2 \
+  && mafft --quiet --localpair --maxiterate 100 sample | cmp - sample.linsi
+RUN mkdir /licenses && cp license /licenses/mafft
+
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+RUN apt-get update -q && apt-get install -qy --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/* /var/cache/ldconfig/aux-cache /var/log/*
+COPY --from=build /usr/local/bin/mafft /usr/local/bin/
+COPY --from=build /usr/local/libexec/mafft /usr/local/libexec/mafft
+COPY --from=build /licenses /licenses
+COPY harness/harness.py harness/sequences.py mafft/app.py /app/
+USER 1000:1000
+ENTRYPOINT ["python3", "-u", "/app/harness.py"]

@@ -6,6 +6,10 @@ volunteer computing project for mycology.
 | Folder | What it does |
 |---|---|
 | `bench` | A small fixed amount of work with a known answer, for measuring how fast a computer is |
+| `mafft` | Aligns sequences with [MAFFT](https://github.com/AlanRockefeller/mafft) 7.526-opt10 |
+| `iqtree` | Maximum likelihood trees with [IQ-TREE](https://github.com/AlanRockefeller/iqtree3) 3.1.4-dikarya2 |
+| `raxml` | Maximum likelihood trees with [RAxML-NG](https://github.com/amkozlov/raxml-ng) 2.0.3 and the two patches in that folder |
+| `mrbayes` | Bayesian trees with [MrBayes](https://github.com/AlanRockefeller/MrBayes-Alan) 3.2.9-dikarya2 |
 | `harness` | The small program that starts inside every image. It receives one job, runs it and leaves |
 
 Images are built only by the [publish workflow](.github/workflows/publish.yml) in this repository, so
@@ -19,3 +23,12 @@ user, and with a read-only file system.
 To build one yourself, from this folder:
 
     podman build -f bench/Containerfile .
+
+The tree programs run on one thread, and need a processor with AVX2 and FMA (most since 2013). The
+same input, parameters and seed then give the same result on every computer.
+
+## Licenses
+
+The files here are under the [MIT license](LICENSE), except the patches in `raxml`, which are under
+the GNU Affero General Public License, version 3, like RAxML-NG itself. The programs inside the images keep
+their own licenses, which are in `/licenses` in each image. Each `Containerfile` names the exact source it builds.

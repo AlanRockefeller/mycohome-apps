@@ -1,0 +1,36 @@
+# Build from the apps folder:  podman build -f iqtree/Containerfile .
+# IQ-TREE 3.1.4-dikarya2, from https://github.com/AlanRockefeller/iqtree3, with the compiler it was
+# validated with. Every package is checked against the list in that repository.
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
+RUN apt-get update -q && apt-get install -qy --no-install-recommends \
+      ca-certificates cmake curl file g++ gcc git libc6-dev libedit2 libxml2 libz3-4 libzstd1 \
+      make patch
+WORKDIR /src/iqtree3
+RUN git init -q . \
+  && git fetch -q --depth 1 https://github.com/AlanRockefeller/iqtree3 2ade45b19316328b8f20bfb08ee959f2d7149eac \
+  && git checkout -q FETCH_HEAD && git submodule --quiet update --init --recursive --depth 1
+RUN mkdir /debs && cd /debs \
+  && while read -r _ name; do \
+       name=${name#\*}; \
+       case $name in \
+         libboost*) from=http://archive.ubuntu.com/ubuntu/pool/main/b/boost1.74 ;; \
+         libeigen*) from=http://archive.ubuntu.com/ubuntu/pool/universe/e/eigen3 ;; \
+         *) from=https://apt.llvm.org/noble/pool/main/l/llvm-toolchain-22 ;; \
+       esac; \
+       curl -fsSL -o "$name" "$from/$(printf %s "$name" | sed 's/+/%2B/g')" || exit 1; \
+     done </src/iqtree3/test_scripts/dikarya-exact/toolchain.sha256
+RUN IQTREE_TOOLCHAIN_CACHE=/debs IQTREE_BUILD_JOBS="$(nproc)" IQTREE_HYBRID_PARSIMONY=ON \
+      bash test_scripts/dikarya-exact/build.sh -DCMAKE_BUILD_TYPE=Release \
+        -DDIKARYA_CHERRY_CACHE=ON -DDIKARYA_CHERRY_CACHE_CHECK=OFF -DDIKARYA_LOCAL_TIP_PARTIAL=ON \
+        >/tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }; \
+    strip -o /iqtree3 /src/build/iqtree3 && /iqtree3 --version
+RUN mkdir /licenses && cp LICENSE /licenses/iqtree
+
+FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+RUN apt-get update -q && apt-get install -qy --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/* /var/cache/ldconfig/aux-cache /var/log/*
+COPY --from=build /iqtree3 /usr/local/bin/
+COPY --from=build /licenses /licenses
+COPY harness/harness.py harness/sequences.py iqtree/app.py /app/
+USER 1000:1000
+ENTRYPOINT ["python3", "-u", "/app/harness.py"]

@@ -1,0 +1,62 @@
+{
+  "name": "iqtree",
+  "release": 1,
+  "description": "Maximum likelihood tree with IQ-TREE 3.1.4-dikarya2",
+  "runtimes": [
+    {
+      "type": "container",
+      "platform": "linux/amd64",
+      "image": "ghcr.io/alanrockefeller/mycohome-iqtree",
+      "cpu_features": ["avx2", "fma"]
+    }
+  ],
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["seed"],
+    "properties": {
+      "model": {
+        "type": "string",
+        "pattern": "[A-Z][A-Za-z0-9+_.,{}*]{0,199}",
+        "description": "MFP chooses the best model first"
+      },
+      "sequence_type": {"type": "string", "enum": ["DNA", "protein"]},
+      "ultrafast_bootstrap": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000,
+        "description": "0 for none, or at least 1000"
+      },
+      "alrt": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000,
+        "description": "SH-aLRT replicates: 0 for none, or at least 1000"
+      },
+      "bnni": {
+        "type": "boolean",
+        "description": "Refine each bootstrap tree, for less overestimated support"
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483646,
+        "description": "The same seed gives the same result on every computer"
+      }
+    }
+  },
+  "resources": {
+    "cpus_min": 1,
+    "cpus_max": 1,
+    "memory_mb": 4096,
+    "pids": 64,
+    "wall_seconds": 259200,
+    "work_mb": 2048
+  },
+  "inputs": [{"name": "alignment.fasta", "max_bytes": 33554432}],
+  "outputs": [
+    {"name": "tree.newick", "max_bytes": 16777216},
+    {"name": "consensus.newick", "max_bytes": 16777216, "required": false},
+    {"name": "report.txt", "max_bytes": 33554432}
+  ]
+}

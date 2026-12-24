@@ -31,13 +31,27 @@ class Job:
     def progress(self, fraction=None, note=""):
         self._send({"type": "progress", "fraction": fraction, "note": note[:500]})
 
-    def call(self, *command, output=None):
-        """Run a program, given as separate arguments and never through a shell."""
+    def call(self, *command, output=None, watch=None):
+        """Run a program, given as separate arguments and never through a shell.
+
+        What it prints goes to the file output, or else to the log. With watch, each line is also
+        given to that function, for reporting progress.
+        """
         command = [str(part) for part in command]
-        with Path(output or os.devnull).open("wb") as target:
-            code = subprocess.run(
-                command, stdin=subprocess.DEVNULL, stdout=target if output else None
-            ).returncode
+        if watch:
+            process = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                text=True, errors="replace",
+            )  # fmt: skip
+            for line in process.stdout:
+                sys.stdout.write(line)
+                watch(line)
+            code = process.wait()
+        else:
+            with Path(output or os.devnull).open("wb") as target:
+                code = subprocess.run(
+                    command, stdin=subprocess.DEVNULL, stdout=target if output else None
+                ).returncode
         if code != 0:
             raise JobError(f"{Path(command[0]).name} failed with exit code {code}")
 

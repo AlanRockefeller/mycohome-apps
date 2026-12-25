@@ -26,6 +26,9 @@ def run(job):
         "end;",
         "begin mrbayes;",
         "set autoclose=yes nowarn=yes;",
+        # Before the seed: any such setting uses up random numbers. More than one thread computes
+        # the chains side by side, with the same results.
+        *([f"set beaglethreadcount={job.cpus};"] if job.cpus > 1 else []),
         f"set seed={seed} swapseed={seed};",
         f"lset nst={given.get('substitution_types', '6')} rates={given.get('rates', 'gamma')};",
     ]

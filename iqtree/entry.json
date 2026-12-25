@@ -1,6 +1,6 @@
 {
   "name": "iqtree",
-  "release": 1,
+  "release": 2,
   "description": "Maximum likelihood tree with IQ-TREE 3.1.4-dikarya2",
   "runtimes": [
     {
@@ -37,17 +37,24 @@
         "type": "boolean",
         "description": "Refine each bootstrap tree, for less overestimated support"
       },
-      "seed": {
+      "search_iterations": {
         "type": "integer",
         "minimum": 1,
-        "maximum": 2147483646,
-        "description": "The same seed gives the same result on every computer"
-      }
+        "maximum": 100000,
+        "description": "Stop after this many, for a quick tree; needs ultrafast_bootstrap 0"
+      },
+      "threads": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "description": "At most this many. With 1, a seed gives the same result everywhere"
+      },
+      "seed": {"type": "integer", "minimum": 1, "maximum": 2147483646}
     }
   },
   "resources": {
     "cpus_min": 1,
-    "cpus_max": 1,
+    "cpus_max": 4,
     "memory_mb": 4096,
     "pids": 64,
     "wall_seconds": 259200,

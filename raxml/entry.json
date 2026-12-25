@@ -1,6 +1,6 @@
 {
   "name": "raxml",
-  "release": 1,
+  "release": 2,
   "description": "Maximum likelihood tree with bootstrap support from RAxML-NG 2.0.3-dikarya1",
   "runtimes": [
     {
@@ -35,6 +35,11 @@
         "maximum": 1,
         "description": "How settled support must be; lower is stricter"
       },
+      "stop_rule": {
+        "type": "string",
+        "enum": ["off", "sn-rell", "sn-normal", "kh", "kh-mult"],
+        "description": "Stop searching when more would not matter; faster"
+      },
       "support": {
         "type": "array",
         "items": {"type": "string", "enum": ["fbp", "tbe"]},
@@ -52,7 +57,7 @@
   },
   "resources": {
     "cpus_min": 1,
-    "cpus_max": 1,
+    "cpus_max": 4,
     "memory_mb": 4096,
     "pids": 64,
     "wall_seconds": 259200,

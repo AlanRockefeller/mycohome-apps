@@ -25,8 +25,9 @@ To build one yourself, from this folder:
 
     podman build -f bench/Containerfile .
 
-The tree programs run on one thread, and need a processor with AVX2 and FMA (most since 2013). The
-same input, parameters and seed then give the same result on every computer.
+The tree programs need a processor with AVX2 and FMA (most since 2013). The same input, parameters
+and seed then give the same result on every computer. IQ-TREE does so only on one thread: with more,
+its weakly supported branches can differ, as they do with another seed.
 
 ## Licenses
 

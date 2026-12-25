@@ -1,6 +1,6 @@
 {
   "name": "mrbayes",
-  "release": 1,
+  "release": 2,
   "description": "Bayesian tree with MrBayes 3.2.9-dikarya2",
   "runtimes": [
     {
@@ -43,7 +43,7 @@
   },
   "resources": {
     "cpus_min": 1,
-    "cpus_max": 1,
+    "cpus_max": 2,
     "memory_mb": 4096,
     "pids": 64,
     "wall_seconds": 604800,

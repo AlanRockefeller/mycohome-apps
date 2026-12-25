@@ -1,4 +1,4 @@
-"""A maximum likelihood tree with bootstrap support from RAxML-NG, on one thread."""
+"""A maximum likelihood tree with bootstrap support from RAxML-NG."""
 
 import re
 
@@ -20,7 +20,7 @@ def run(job):
         if STEP.match(line):
             job.progress(note=line.strip())
 
-    common = ["--threads", 1, "--seed", given["seed"], "--redo"]
+    common = ["--threads", job.cpus, "--seed", given["seed"], "--redo"]
     model = given.get("model", "auto")
     if model == "auto":
         job.progress(note="choosing a model")
@@ -43,7 +43,7 @@ def run(job):
         "raxml-ng", "--all", "--msa", source, "--model", model, "--prefix", job.work / "run",
         "--tree", ",".join(trees), "--bs-trees", f"autoMRE{{{given.get('max_bootstraps', 1000)}}}",
         "--bs-cutoff", given.get("bootstrap_cutoff", 0.03), "--bs-metric", ",".join(metrics),
-        *common, watch=watch,
+        "--stop-rule", given.get("stop_rule", "off"), *common, watch=watch,
     )  # fmt: skip
     for metric in metrics:
         source = job.work / f"run.raxml.support{metric.upper()}"

@@ -1,4 +1,4 @@
-"""A maximum likelihood tree with IQ-TREE, on one thread so that results are the same everywhere."""
+"""A maximum likelihood tree with IQ-TREE."""
 
 import re
 
@@ -18,11 +18,16 @@ def run(job):
     for name, value in (("ultrafast_bootstrap", bootstrap), ("alrt", alrt)):
         if 0 < value < 1000:
             raise JobError(f"{name} must be 0 or at least 1000")
+    if "search_iterations" in given and bootstrap:
+        raise JobError("search_iterations needs ultrafast_bootstrap 0, which has its own rule")
+    threads = min(job.cpus, given.get("threads", job.cpus))
     command = [
         "iqtree3", "-s", source, "-st", "DNA" if kind == "DNA" else "AA",
-        "-m", given.get("model", "MFP"), "-T", 1, "--seed", given["seed"],
+        "-m", given.get("model", "MFP"), "-T", threads, "--seed", given["seed"],
         "--prefix", job.work / "run",
     ]  # fmt: skip
+    if "search_iterations" in given:
+        command += ["-n", given["search_iterations"]]
     if bootstrap:
         command += ["-B", bootstrap]
         if given.get("bnni", False):

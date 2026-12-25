@@ -51,4 +51,6 @@ def run(job):
             source = job.work / "run.raxml.support"
         alignment.restore_tree(source, job.outputs / f"support-{metric}.newick")
     alignment.restore_tree(job.work / "run.raxml.bestTree", job.outputs / "tree.newick")
+    alignment.restore_tree(job.work / "run.raxml.bootstraps", job.outputs / "bootstraps.newick")
+    alignment.restore_text(job.work / "run.raxml.log", job.outputs / "report.txt")
     (job.outputs / "model.txt").write_bytes((job.work / "run.raxml.bestModel").read_bytes())

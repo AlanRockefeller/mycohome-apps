@@ -24,7 +24,7 @@
       "equal_frequencies": {"type": "boolean"},
       "rates": {"type": "string", "enum": ["equal", "gamma", "propinv", "invgamma"]},
       "chains": {"type": "integer", "minimum": 1, "maximum": 16},
-      "runs": {"type": "integer", "minimum": 1, "maximum": 8},
+      "runs": {"type": "integer", "minimum": 1, "maximum": 4},
       "sample_every": {"type": "integer", "minimum": 10, "maximum": 1000000},
       "burnin_fraction": {"type": "number", "minimum": 0, "maximum": 0.9},
       "stop_below": {
@@ -56,6 +56,14 @@
     {"name": "tstat.txt", "max_bytes": 33554432},
     {"name": "vstat.txt", "max_bytes": 33554432},
     {"name": "parts.txt", "max_bytes": 33554432},
-    {"name": "mcmc.txt", "max_bytes": 67108864, "required": false}
+    {"name": "mcmc.txt", "max_bytes": 67108864, "required": false},
+    {"name": "run1.p", "max_bytes": 67108864},
+    {"name": "run1.t", "max_bytes": 536870912},
+    {"name": "run2.p", "max_bytes": 67108864, "required": false},
+    {"name": "run2.t", "max_bytes": 536870912, "required": false},
+    {"name": "run3.p", "max_bytes": 67108864, "required": false},
+    {"name": "run3.t", "max_bytes": 536870912, "required": false},
+    {"name": "run4.p", "max_bytes": 67108864, "required": false},
+    {"name": "run4.t", "max_bytes": 536870912, "required": false}
   ]
 }

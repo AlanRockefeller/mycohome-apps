@@ -61,9 +61,15 @@ class Alignment:
         path.write_text("".join(f">{name}\n{letters}\n" for name, letters in self.rows))
 
     def _restore(self, source, target, form):
-        text = source.read_text(encoding="utf-8", errors="replace")
-        text = _STAND_IN.sub(lambda match: form(self.names.get(match[0], match[0])), text)
-        target.write_text(text, encoding="utf-8")
+        # Line by line: the samples of a long MrBayes run take hundreds of megabytes.
+        with (
+            source.open(encoding="utf-8", errors="replace", newline="") as lines,
+            target.open("w", encoding="utf-8", newline="") as restored,
+        ):
+            for line in lines:
+                restored.write(
+                    _STAND_IN.sub(lambda match: form(self.names.get(match[0], match[0])), line)
+                )
 
     def restore_tree(self, source, target):
         """Copy a Newick or Nexus file, with the real names quoted where they need to be."""

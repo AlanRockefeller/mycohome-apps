@@ -9,7 +9,10 @@ WORKDIR /src/mrbayes
 RUN git init -q . \
   && git fetch -q --depth 1 https://github.com/AlanRockefeller/MrBayes-Alan 8d68f8dbbd0de862e0f140b23e732b8f1d40fc91 \
   && git checkout -q FETCH_HEAD
-RUN PREFIX=/opt/mrbayes SRC=/src/work bash alan/build-mrbayes-alan.sh \
+# The script takes the original MrBayes from a branch that no longer exists. The tag v3.2.9 holds
+# the same commit, and the script still checks that it gets exactly that one.
+RUN sed -i 's|^MB_BRANCH=release/v3.2.9$|MB_BRANCH=v3.2.9|' alan/build-mrbayes-alan.sh \
+  && PREFIX=/opt/mrbayes SRC=/src/work bash alan/build-mrbayes-alan.sh \
   && strip /opt/mrbayes/bin/mb /opt/mrbayes/lib/*.so.*.*
 RUN mkdir /licenses && cp COPYING /licenses/mrbayes && cp /src/work/bg-stock/LICENSE /licenses/beagle \
   && cp alan/beagle-4.0.1-dikarya2.patch /licenses/

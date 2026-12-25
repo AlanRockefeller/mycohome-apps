@@ -57,3 +57,8 @@ def run(job):
     diagnostics = job.work / "run.nex.mcmc"  # absent with a single run
     if diagnostics.exists():
         alignment.restore_text(diagnostics, job.outputs / "mcmc.txt")
+    runs = given.get("runs", 2)
+    for number in range(1, runs + 1):
+        run = f"run.nex.run{number}" if runs > 1 else "run.nex"
+        alignment.restore_text(job.work / f"{run}.p", job.outputs / f"run{number}.p")
+        alignment.restore_tree(job.work / f"{run}.t", job.outputs / f"run{number}.t")

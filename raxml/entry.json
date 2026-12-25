@@ -68,6 +68,8 @@
     {"name": "tree.newick", "max_bytes": 16777216},
     {"name": "support-fbp.newick", "max_bytes": 16777216, "required": false},
     {"name": "support-tbe.newick", "max_bytes": 16777216, "required": false},
+    {"name": "bootstraps.newick", "max_bytes": 536870912},
+    {"name": "report.txt", "max_bytes": 33554432},
     {"name": "model.txt", "max_bytes": 1048576}
   ]
 }

@@ -1,4 +1,7 @@
-"""Align sequences with MAFFT, on one thread so that every computer gives the same alignment."""
+"""Align sequences with MAFFT.
+
+On several threads, refinement can end in a slightly different alignment each time.
+"""
 
 from harness import JobError
 from sequences import read_fasta
@@ -25,7 +28,8 @@ def run(job):
     if len(found) < 2:
         raise JobError(f"an alignment needs at least 2 sequences; there are {len(found)}")
     strategy = given.get("strategy", "auto")
-    command = ["mafft", "--thread", 1, *STRATEGIES[strategy]]
+    threads = min(job.cpus, given.get("threads", job.cpus))
+    command = ["mafft", "--thread", threads, *STRATEGIES[strategy]]
     if strategy != "auto":
         command += ["--maxiterate", given.get("iterations", 0)]
     elif "iterations" in given:

@@ -27,7 +27,9 @@ To build one yourself, from this folder:
 
 The tree programs need a processor with AVX2 and FMA (most since 2013). The same input, parameters
 and seed then give the same result on every computer. IQ-TREE does so only on one thread: with more,
-its weakly supported branches can differ, as they do with another seed.
+its weakly supported branches can differ, as they do with another seed. MrBayes shares its chains
+between as many processes as it gets processors, each with its own random numbers, so it repeats
+itself only on the same number of them. The setting `threads` limits both programs.
 
 ## Licenses
 

@@ -1,7 +1,8 @@
 # Build from the apps folder:  podman build -f mrbayes/Containerfile .
 # MrBayes 3.2.9 and BEAGLE 4.0.1 with Dikarya's speedups, from
 # https://github.com/AlanRockefeller/MrBayes-Alan. Its build script also builds the original
-# MrBayes, and stops unless both give the same results.
+# MrBayes, and stops unless both give the same results. mb-mpi is the same source, for several
+# processes with MPICH.
 FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a AS build
 RUN apt-get update -q && apt-get install -qy --no-install-recommends \
       ca-certificates cmake g++ gcc git libc6-dev make mawk python3
@@ -14,7 +15,30 @@ RUN git init -q . \
 RUN sed -i 's|^MB_BRANCH=release/v3.2.9$|MB_BRANCH=v3.2.9|' alan/build-mrbayes-alan.sh \
   && PREFIX=/opt/mrbayes SRC=/src/work bash alan/build-mrbayes-alan.sh \
   && strip /opt/mrbayes/bin/mb /opt/mrbayes/lib/*.so.*.*
-RUN mkdir /licenses && cp COPYING /licenses/mrbayes && cp /src/work/bg-stock/LICENSE /licenses/beagle \
+# System V shared memory, because the sandbox has no /dev/shm.
+WORKDIR /src/mpich
+RUN python3 -c "import urllib.request as r; r.urlretrieve('https://www.mpich.org/static/downloads/4.2.3/mpich-4.2.3.tar.gz', '/src/mpich.tar.gz')" \
+  && echo '7a019180c51d1738ad9c5d8d452314de65e828ee240bcb2d1f80de9a65be88a8  /src/mpich.tar.gz' | sha256sum -c - \
+  && tar -xzf /src/mpich.tar.gz --strip-components=1 \
+  && ./configure --prefix=/src/mpi --with-device=ch3:nemesis --with-shared-memory=sysv --disable-fortran \
+       --disable-cxx --disable-romio --disable-shared --enable-static --enable-fast=O2,ndebug >/src/mpich.log 2>&1 \
+  && make -j"$(nproc)" >>/src/mpich.log 2>&1 && make install >>/src/mpich.log 2>&1 || { tail -30 /src/mpich.log; exit 1; }
+# The settings of the build script, and MPI.
+RUN mkdir /src/mb-mpi && cd /src/mb-mpi && export PATH=/src/mpi/bin:$PATH \
+  && flags=$(sed -n 's/^DEB_CFLAGS="\(.*\)"$/\1/p' /src/mrbayes/alan/build-mrbayes-alan.sh) && [ -n "$flags" ] \
+  && CC=mpicc CFLAGS="$flags" BEAGLE_CFLAGS=-I/src/work/bg-dikarya2-inst/include/libhmsbeagle-1 \
+     BEAGLE_LIBS="-L/opt/mrbayes/lib -Wl,--enable-new-dtags -Wl,-rpath,/opt/mrbayes/lib -lhmsbeagle" \
+     /src/work/mb-dikarya2/configure --with-mpi=yes --with-beagle=yes --enable-debug=yes \
+       --disable-sse --disable-avx --disable-fma --without-readline >/src/mb-mpi.log 2>&1 \
+  && make -j"$(nproc)" -C src >>/src/mb-mpi.log 2>&1 || { tail -30 /src/mb-mpi.log; exit 1; }
+RUN strip -o /opt/mrbayes/bin/mb-mpi /src/mb-mpi/src/mb \
+  && for tool in mpiexec.hydra hydra_pmi_proxy; do strip -o /opt/mrbayes/bin/$tool /src/mpi/bin/$tool; done \
+  && chmod 755 /opt/mrbayes/bin/*
+# One process must do exactly what the ordinary program does with the next seed.
+COPY mrbayes/same_as_mb.sh /src/
+RUN bash /src/same_as_mb.sh
+WORKDIR /src/mrbayes
+RUN mkdir /licenses && cp COPYING /licenses/mrbayes && cp /src/mpich/COPYRIGHT /licenses/mpich && cp /src/work/bg-stock/LICENSE /licenses/beagle \
   && cp alan/beagle-4.0.1-dikarya2.patch /licenses/
 
 FROM docker.io/library/ubuntu@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a

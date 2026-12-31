@@ -1,6 +1,6 @@
 {
   "name": "mrbayes",
-  "release": 2,
+  "release": 3,
   "description": "Bayesian tree with MrBayes 3.2.9-dikarya2",
   "runtimes": [
     {
@@ -33,17 +33,23 @@
         "maximum": 0.5,
         "description": "Stop once the runs agree this well"
       },
+      "threads": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "description": "At most this many processors. With 1, a seed gives the same result everywhere"
+      },
       "seed": {
         "type": "integer",
         "minimum": 1,
         "maximum": 2147483646,
-        "description": "The same seed gives the same result on every computer"
+        "description": "Gives the same result again on the same number of processors"
       }
     }
   },
   "resources": {
     "cpus_min": 1,
-    "cpus_max": 2,
+    "cpus_max": 4,
     "memory_mb": 4096,
     "pids": 64,
     "wall_seconds": 604800,
